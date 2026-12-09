@@ -4,66 +4,437 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CLEARPAY | ระบบบริหารค่าใช้จ่ายกลุ่มและเคลียร์ยอด PromptPay</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
+  <!-- Security Meta Headers สำหรับ Static Hosting / GitHub Pages -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests;" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=(), usb=()" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+  <!-- ไลบรารีที่ระบุเวอร์ชันชัดเจนและปิดการส่ง Referrer -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
   <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Inter', 'IBM Plex Sans Thai', sans-serif;
       background-color: #f4f4f5;
       color: #09090b;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-1 { flex: 1 1 0%; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .grid { display: grid; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2-5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-6 { gap: 1.5rem; }
+    .col-span-full { grid-column: 1 / -1; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Toast */
+    .toast-box {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 50;
+      max-width: 24rem;
+      border-radius: 0.5rem;
+      border: 1px solid #27272a;
+      background-color: #09090b;
+      padding: 0.75rem 1rem;
+      font-size: 0.875rem;
+      color: #ffffff;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.15);
+    }
+    .toast-error {
+      border-color: #991b1b;
+      background-color: #450a0a;
+      color: #fee2e2;
+    }
+
+    /* Containers & Cards */
+    .container-main {
+      width: 100%;
+      max-width: 64rem;
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 28rem;
+      border-radius: 1rem;
+      border: 1px solid #e4e4e7;
+      background-color: #ffffff;
+      padding: 2rem;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .card {
+      border-radius: 0.75rem;
+      border: 1px solid #e4e4e7;
+      background-color: #ffffff;
+      padding: 1.25rem;
+    }
+    .card-lg {
+      border-radius: 0.75rem;
+      border: 1px solid #e4e4e7;
+      background-color: #ffffff;
+      padding: 1.5rem;
+    }
+    .trip-card {
+      cursor: pointer;
+      border-radius: 0.75rem;
+      border: 1px solid #e4e4e7;
+      background-color: #ffffff;
+      padding: 1.25rem;
+      transition: border-color 0.15s ease;
+    }
+    .trip-card:hover { border-color: #18181b; }
+    .empty-box {
+      border-radius: 0.75rem;
+      border: 1px dashed #d4d4d8;
+      background-color: #ffffff;
+      padding: 2rem;
+      text-align: center;
+      font-size: 0.875rem;
+      color: #71717a;
+    }
+
+    /* Header */
+    .top-header {
+      border-bottom: 1px solid #e4e4e7;
+      background-color: #ffffff;
+    }
+    .header-inner {
+      max-width: 64rem;
+      margin: 0 auto;
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .badge-realtime {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      border-radius: 0.25rem;
+      background-color: #f4f4f5;
+      padding: 0.125rem 0.5rem;
+      font-size: 0.6875rem;
+      font-weight: 500;
+      color: #3f3f46;
+    }
+    .dot-emerald {
+      width: 0.375rem;
+      height: 0.375rem;
+      border-radius: 9999px;
+      background-color: #059669;
+    }
+
+    /* Typography */
+    .eyebrow {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #a1a1aa;
+    }
+    .section-title {
+      font-size: 0.875rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.025em;
+      color: #18181b;
+    }
+    .label-xs {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.025em;
+      color: #52525b;
+    }
+
+    /* Forms & Buttons */
+    .input-field {
+      width: 100%;
+      border-radius: 0.5rem;
+      border: 1px solid #d4d4d8;
+      background-color: #ffffff;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+      transition: border-color 0.15s ease;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: #18181b;
+    }
+    .btn-primary {
+      border-radius: 0.5rem;
+      background-color: #18181b;
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #ffffff;
+      transition: background-color 0.15s ease;
+    }
+    .btn-primary:hover { background-color: #27272a; }
+    .btn-outline {
+      border-radius: 0.5rem;
+      border: 1px solid #18181b;
+      background-color: #ffffff;
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #18181b;
+    }
+    .btn-outline:hover { background-color: #fafafa; }
+    .btn-subtle {
+      border-radius: 0.5rem;
+      border: 1px solid #e4e4e7;
+      background-color: #ffffff;
+      padding: 0.375rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #3f3f46;
+    }
+    .btn-subtle:hover { background-color: #f4f4f5; }
+    .btn-sm-dark {
+      border-radius: 0.5rem;
+      background-color: #18181b;
+      padding: 0.375rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .btn-sm-dark:hover { background-color: #27272a; }
+
+    .tab-group {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-radius: 0.5rem;
+      background-color: #f4f4f5;
+      padding: 0.25rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 1.5rem;
+    }
+    .tab-btn {
+      border-radius: 0.375rem;
+      padding: 0.5rem 0;
+      color: #71717a;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background-color: #ffffff;
+      color: #18181b;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Lists & Dividers */
+    .divide-list > * + * {
+      border-top: 1px solid #f4f4f5;
+    }
+    .badge-code {
+      border-radius: 0.375rem;
+      border: 1px solid #d4d4d8;
+      background-color: #fafafa;
+      padding: 0.125rem 0.625rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: #3f3f46;
+    }
+    .badge-code:hover { background-color: #f4f4f5; }
+    .badge-pending {
+      border-radius: 0.25rem;
+      background-color: #fffbeb;
+      padding: 0.25rem 0.625rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #b45309;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(0, 0, 0, 0.55);
+      padding: 1rem;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 28rem;
+      border-radius: 1rem;
+      background-color: #ffffff;
+      padding: 1.5rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+    }
+    .modal-box-sm {
+      width: 100%;
+      max-width: 24rem;
+      border-radius: 1rem;
+      background-color: #ffffff;
+      padding: 1.5rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+    }
+    .qr-panel {
+      border-radius: 0.75rem;
+      border: 1px solid #e4e4e7;
+      background-color: #fafafa;
+      padding: 1rem;
+      text-align: center;
+    }
+    .qr-frame {
+      display: inline-block;
+      border-radius: 0.75rem;
+      border: 1px solid #e4e4e7;
+      background-color: #ffffff;
+      padding: 0.75rem;
+      margin: 1rem 0;
+    }
+    .split-scroll {
+      max-height: 10rem;
+      overflow-y: auto;
+      border-radius: 0.5rem;
+      border: 1px solid #e4e4e7;
+      padding: 0.75rem;
+    }
+    .split-item {
+      display: flex;
+      cursor: pointer;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 0.25rem;
+      padding: 0.375rem 0.5rem;
+      font-size: 0.875rem;
+    }
+    .split-item:hover { background-color: #fafafa; }
+    .file-input {
+      display: block;
+      width: 100%;
+      margin-top: 0.375rem;
+      font-size: 0.75rem;
+      color: #52525b;
+    }
+    .file-input::file-selector-button {
+      margin-right: 0.75rem;
+      border-radius: 0.5rem;
+      border: 0;
+      background-color: #18181b;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .file-input::file-selector-button:hover { background-color: #27272a; }
+
+    /* Spacing helpers */
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-6 > * + * { margin-top: 1.5rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-1-5 { margin-top: 0.375rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-1-5 { margin-bottom: 0.375rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .mb-6 { margin-bottom: 1.5rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-3-5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+    .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+    .pt-4 { padding-top: 1rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pb-5 { padding-bottom: 1.25rem; }
+    .w-full { width: 100%; }
+
+    /* Responsive grids */
+    @media (min-width: 640px) {
+      .sm-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm-row { flex-direction: row; align-items: center; }
+    }
+    @media (min-width: 768px) {
+      .md-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .lg-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lg-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body>
 
   <!-- แถบแจ้งเตือนสถานะ -->
-  <div id="toast" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-lg border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm text-white shadow-lg"></div>
+  <div id="toast" class="toast-box hidden" role="status" aria-live="polite"></div>
 
   <!-- หน้าเข้าสู่ระบบ / สร้างบัญชี -->
-  <div id="auth-view" class="flex-1 flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-8 shadow-xs">
-      <div class="mb-6 border-b border-zinc-100 pb-5">
-        <div class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">CLEARPAY REALTIME LEDGER</div>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight text-zinc-900">ระบบบริหารค่าใช้จ่ายกลุ่ม</h1>
-        <p class="mt-1 text-sm text-zinc-500">คำนวณตัดยอดสุทธิเรียลไทม์และโอนคืนผ่าน PromptPay QR</p>
+  <div id="auth-view" class="flex-1 flex items-center justify-center" style="padding: 1rem;">
+    <div class="auth-card">
+      <div class="mb-6 pb-5" style="border-bottom: 1px solid #f4f4f5;">
+        <div class="eyebrow">CLEARPAY REALTIME LEDGER</div>
+        <h1 style="margin-top: 0.25rem; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; color: #18181b;">ระบบบริหารค่าใช้จ่ายกลุ่ม</h1>
+        <p class="mt-1" style="font-size: 0.875rem; color: #71717a;">คำนวณตัดยอดสุทธิเรียลไทม์และโอนคืนผ่าน PromptPay QR</p>
       </div>
 
-      <div class="mb-6 grid grid-cols-2 rounded-lg bg-zinc-100 p-1 text-sm font-medium">
-        <button type="button" id="tab-login" onclick="switchAuthMode('login')" class="rounded-md bg-white py-2 text-zinc-900 shadow-xs transition">เข้าสู่ระบบ</button>
-        <button type="button" id="tab-register" onclick="switchAuthMode('register')" class="rounded-md py-2 text-zinc-500 hover:text-zinc-900 transition">สร้างบัญชีใหม่</button>
+      <div class="tab-group">
+        <button type="button" id="tab-login" class="tab-btn active">เข้าสู่ระบบ</button>
+        <button type="button" id="tab-register" class="tab-btn">สร้างบัญชีใหม่</button>
       </div>
 
-      <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+      <form id="auth-form" class="space-y-4">
         <div id="register-fields" class="hidden space-y-4">
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wide text-zinc-600">ชื่อที่แสดงในกลุ่ม</label>
-            <input type="text" id="auth-name" maxlength="80" placeholder="เช่น นัทชานนท์" class="mt-1.5 w-full rounded-lg border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-zinc-900 focus:outline-none" />
+            <label for="auth-name" class="label-xs">ชื่อที่แสดงในกลุ่ม</label>
+            <input type="text" id="auth-name" maxlength="80" autocomplete="name" placeholder="เช่น นัทชานนท์" class="input-field mt-1-5" />
           </div>
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wide text-zinc-600">เบอร์พร้อมเพย์ หรือ เลขบัตรประชาชน (10 หรือ 13 หลัก)</label>
-            <input type="text" id="auth-promptpay" maxlength="13" placeholder="0812345678" class="mt-1.5 w-full rounded-lg border border-zinc-300 px-3.5 py-2.5 text-sm tabular-nums focus:border-zinc-900 focus:outline-none" />
-            <p class="mt-1 text-xs text-zinc-400">ใช้สำหรับสร้าง QR รับเงินคืนอัตโนมัติเมื่อคุณสำรองจ่าย</p>
+            <label for="auth-promptpay" class="label-xs">เบอร์พร้อมเพย์ หรือ เลขบัตรประชาชน (10 หรือ 13 หลัก)</label>
+            <input type="text" id="auth-promptpay" maxlength="13" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0812345678" class="input-field mt-1-5 tabular-nums" />
+            <p class="mt-1" style="font-size: 0.75rem; color: #a1a1aa;">ใช้สำหรับสร้าง QR รับเงินคืนอัตโนมัติเมื่อคุณสำรองจ่าย</p>
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wide text-zinc-600">อีเมล</label>
-          <input type="email" id="auth-email" required placeholder="name@example.com" class="mt-1.5 w-full rounded-lg border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-zinc-900 focus:outline-none" />
+          <label for="auth-email" class="label-xs">อีเมล</label>
+          <input type="email" id="auth-email" required autocomplete="email" placeholder="name@example.com" class="input-field mt-1-5" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wide text-zinc-600">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
-          <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" class="mt-1.5 w-full rounded-lg border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-zinc-900 focus:outline-none" />
+          <label for="auth-password" class="label-xs">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
+          <input type="password" id="auth-password" required minlength="6" autocomplete="current-password" placeholder="••••••••" class="input-field mt-1-5" />
         </div>
 
-        <button type="submit" id="auth-submit-btn" class="w-full rounded-lg bg-zinc-900 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 transition">
+        <button type="submit" id="auth-submit-btn" class="btn-primary w-full" style="padding-top: 0.625rem; padding-bottom: 0.625rem;">
           เข้าสู่ระบบ
         </button>
       </form>
@@ -72,26 +443,26 @@
 
   <!-- หน้าหลักระบบ -->
   <div id="app-view" class="hidden flex-1 flex flex-col">
-    <header class="border-b border-zinc-200 bg-white">
-      <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+    <header class="top-header">
+      <div class="header-inner">
         <div class="flex items-center gap-3">
-          <button type="button" id="back-to-trips-btn" onclick="closeTrip()" class="hidden rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
+          <button type="button" id="back-to-trips-btn" class="btn-subtle hidden">
             กลับหน้ารายการกลุ่ม
           </button>
           <div class="flex items-center gap-2">
-            <span class="text-sm font-bold tracking-tight text-zinc-900">CLEARPAY</span>
-            <span class="inline-flex items-center gap-1.5 rounded bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700">
-              <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+            <span style="font-size: 0.875rem; font-weight: 700; letter-spacing: -0.025em; color: #18181b;">CLEARPAY</span>
+            <span class="badge-realtime">
+              <span class="dot-emerald"></span>
               REALTIME
             </span>
           </div>
         </div>
         <div class="flex items-center gap-3">
-          <button type="button" onclick="openProfileModal()" class="text-right hover:opacity-80">
-            <div id="header-user-name" class="text-sm font-semibold text-zinc-900">-</div>
-            <div id="header-user-pp" class="text-xs text-zinc-500 tabular-nums">PromptPay: -</div>
+          <button type="button" id="open-profile-btn" style="text-align: right;">
+            <div id="header-user-name" style="font-size: 0.875rem; font-weight: 600; color: #18181b;">-</div>
+            <div id="header-user-pp" class="tabular-nums" style="font-size: 0.75rem; color: #71717a;">PromptPay: -</div>
           </button>
-          <button type="button" onclick="handleLogout()" class="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100">
+          <button type="button" id="logout-btn" class="btn-subtle">
             ออกจากระบบ
           </button>
         </div>
@@ -99,106 +470,106 @@
     </header>
 
     <!-- หน้าเลือกหรือสร้างกลุ่ม (Lobby) -->
-    <main id="lobby-section" class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-      <div class="mb-6 grid gap-4 md:grid-cols-2">
-        <div class="rounded-xl border border-zinc-200 bg-white p-5">
-          <h2 class="text-sm font-bold uppercase tracking-wide text-zinc-900">สร้างกลุ่มค่าใช้จ่ายใหม่</h2>
-          <p class="mt-1 text-xs text-zinc-500">สร้างห้องสำหรับทริปเดินทาง มื้ออาหาร หรือกิจกรรมร่วมกับเพื่อน</p>
-          <form onsubmit="handleCreateTrip(event)" class="mt-4 flex gap-2">
-            <input type="text" id="new-trip-title" required maxlength="100" placeholder="ชื่อกลุ่ม เช่น ทริปกระบี่ 3 วัน 2 คืน" class="flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none" />
-            <button type="submit" id="create-trip-btn" class="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800">สร้างกลุ่ม</button>
+    <main id="lobby-section" class="container-main flex-1 py-8">
+      <div class="mb-6 grid gap-4 md-grid-2">
+        <div class="card">
+          <h2 class="section-title">สร้างกลุ่มค่าใช้จ่ายใหม่</h2>
+          <p class="mt-1" style="font-size: 0.75rem; color: #71717a;">สร้างห้องสำหรับทริปเดินทาง มื้ออาหาร หรือกิจกรรมร่วมกับเพื่อน</p>
+          <form id="create-trip-form" class="mt-4 flex gap-2">
+            <input type="text" id="new-trip-title" required maxlength="100" placeholder="ชื่อกลุ่ม เช่น ทริปกระบี่ 3 วัน 2 คืน" class="input-field flex-1" />
+            <button type="submit" id="create-trip-btn" class="btn-primary">สร้างกลุ่ม</button>
           </form>
         </div>
 
-        <div class="rounded-xl border border-zinc-200 bg-white p-5">
-          <h2 class="text-sm font-bold uppercase tracking-wide text-zinc-900">เข้าร่วมกลุ่มด้วยรหัสเชิญ</h2>
-          <p class="mt-1 text-xs text-zinc-500">กรอกรหัส 6 หลักที่ได้รับจากเพื่อนเพื่อเข้าสู่กลุ่ม</p>
-          <form onsubmit="handleJoinTrip(event)" class="mt-4 flex gap-2">
-            <input type="text" id="join-trip-code" required maxlength="6" placeholder="รหัส 6 หลัก" class="flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-sm uppercase tracking-widest focus:border-zinc-900 focus:outline-none" />
-            <button type="submit" id="join-trip-btn" class="rounded-lg border border-zinc-900 px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-50">เข้าร่วม</button>
+        <div class="card">
+          <h2 class="section-title">เข้าร่วมกลุ่มด้วยรหัสเชิญ</h2>
+          <p class="mt-1" style="font-size: 0.75rem; color: #71717a;">กรอกรหัส 6 หลักที่ได้รับจากเพื่อนเพื่อเข้าสู่กลุ่ม</p>
+          <form id="join-trip-form" class="mt-4 flex gap-2">
+            <input type="text" id="join-trip-code" required maxlength="6" autocomplete="off" placeholder="รหัส 6 หลัก" class="input-field flex-1" style="text-transform: uppercase; letter-spacing: 0.1em;" />
+            <button type="submit" id="join-trip-btn" class="btn-outline">เข้าร่วม</button>
           </form>
         </div>
       </div>
 
-      <h3 class="mb-3 text-xs font-bold uppercase tracking-wider text-zinc-500">กลุ่มทั้งหมดของคุณ</h3>
-      <div id="trips-list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+      <h3 class="mb-3" style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #71717a;">กลุ่มทั้งหมดของคุณ</h3>
+      <div id="trips-list" class="grid gap-3 sm-grid-2 lg-grid-3"></div>
     </main>
 
     <!-- หน้าจัดการภายในกลุ่ม (Trip Dashboard - Real-time) -->
-    <main id="trip-section" class="hidden mx-auto w-full max-w-5xl flex-1 px-4 py-6 space-y-6">
-      <div class="flex flex-col justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-6 sm:flex-row sm:items-center">
+    <main id="trip-section" class="hidden container-main flex-1 py-6 space-y-6">
+      <div class="card-lg flex flex-col justify-between gap-4 sm-row">
         <div>
-          <div class="flex items-center gap-2.5">
-            <h1 id="trip-title" class="text-xl font-bold text-zinc-900">-</h1>
-            <button type="button" id="trip-invite-badge" onclick="copyInviteCode()" title="คลิกเพื่อคัดลอกรหัสเชิญ" class="rounded-md border border-zinc-300 bg-zinc-50 px-2.5 py-0.5 text-xs font-semibold tracking-wider text-zinc-700 hover:bg-zinc-100">
+          <div class="flex items-center gap-2-5">
+            <h1 id="trip-title" style="font-size: 1.25rem; font-weight: 700; color: #18181b;">-</h1>
+            <button type="button" id="trip-invite-badge" title="คลิกเพื่อคัดลอกรหัสเชิญ" class="badge-code">
               CODE: ------
             </button>
           </div>
-          <p id="trip-members-text" class="mt-1 text-xs text-zinc-500">สมาชิก: -</p>
+          <p id="trip-members-text" class="mt-1" style="font-size: 0.75rem; color: #71717a;">สมาชิก: -</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="openExpenseModal()" class="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800">
+          <button type="button" id="open-expense-btn" class="btn-primary">
             + บันทึกรายจ่าย
           </button>
-          <button type="button" id="open-queue-btn" onclick="openQueueModal()" class="hidden rounded-lg border border-zinc-900 bg-white px-4 py-2 text-sm font-semibold text-zinc-900 hover:bg-zinc-50">
+          <button type="button" id="open-queue-btn" class="btn-outline hidden">
             โอนเคลียร์ยอดตามคิว (<span id="queue-count-badge">0</span>)
           </button>
         </div>
       </div>
 
       <!-- สรุปยอดโอนสุทธิ -->
-      <div class="rounded-xl border border-zinc-200 bg-white p-6">
+      <div class="card-lg">
         <div class="mb-4">
-          <h2 class="text-sm font-bold uppercase tracking-wide text-zinc-900">สรุปยอดโอนสุทธิ (ตัดยอดไขว้อัตโนมัติ)</h2>
-          <p class="text-xs text-zinc-500">คำนวณหักลบยอดสำรองจ่ายของทุกคนแบบเรียลไทม์ให้เหลือจำนวนครั้งที่ต้องโอนน้อยที่สุด</p>
+          <h2 class="section-title">สรุปยอดโอนสุทธิ (ตัดยอดไขว้อัตโนมัติ)</h2>
+          <p style="font-size: 0.75rem; color: #71717a;">คำนวณหักลบยอดสำรองจ่ายของทุกคนแบบเรียลไทม์ให้เหลือจำนวนครั้งที่ต้องโอนน้อยที่สุด</p>
         </div>
-        <div id="settlement-summary-list" class="divide-y divide-zinc-100"></div>
+        <div id="settlement-summary-list" class="divide-list"></div>
       </div>
 
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-6 lg-grid-2">
         <!-- รายการบิล -->
-        <div class="rounded-xl border border-zinc-200 bg-white p-6">
-          <h2 class="mb-4 text-sm font-bold uppercase tracking-wide text-zinc-900">รายการค่าใช้จ่ายที่บันทึกไว้</h2>
-          <div id="expenses-list" class="divide-y divide-zinc-100"></div>
+        <div class="card-lg">
+          <h2 class="section-title mb-4">รายการค่าใช้จ่ายที่บันทึกไว้</h2>
+          <div id="expenses-list" class="divide-list"></div>
         </div>
 
         <!-- ประวัติการโอนคืนที่ยืนยันแล้ว -->
-        <div class="rounded-xl border border-zinc-200 bg-white p-6">
-          <h2 class="mb-4 text-sm font-bold uppercase tracking-wide text-zinc-900">หลักฐานการโอนที่ยืนยันแล้ว</h2>
-          <div id="settled-history-list" class="divide-y divide-zinc-100"></div>
+        <div class="card-lg">
+          <h2 class="section-title mb-4">หลักฐานการโอนที่ยืนยันแล้ว</h2>
+          <div id="settled-history-list" class="divide-list"></div>
         </div>
       </div>
     </main>
   </div>
 
   <!-- Modal: บันทึกรายจ่ายใหม่ -->
-  <div id="expense-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/50 p-4">
-    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-      <div class="mb-4 flex items-center justify-between border-b border-zinc-100 pb-3">
-        <h3 class="text-base font-bold text-zinc-900">บันทึกรายการค่าใช้จ่าย</h3>
-        <button type="button" onclick="closeExpenseModal()" class="text-sm text-zinc-400 hover:text-zinc-900">ปิด</button>
+  <div id="expense-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="mb-4 flex items-center justify-between pb-3" style="border-bottom: 1px solid #f4f4f5;">
+        <h3 style="font-size: 1rem; font-weight: 700; color: #18181b;">บันทึกรายการค่าใช้จ่าย</h3>
+        <button type="button" id="close-expense-btn" style="font-size: 0.875rem; color: #a1a1aa;">ปิด</button>
       </div>
-      <form onsubmit="handleCreateExpense(event)" class="space-y-4">
+      <form id="create-expense-form" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold uppercase text-zinc-600">ชื่อรายการ</label>
-          <input type="text" id="exp-title" required maxlength="100" placeholder="เช่น ค่าอาหารเย็น, ค่าน้ำมันรถ" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none" />
+          <label for="exp-title" class="label-xs">ชื่อรายการ</label>
+          <input type="text" id="exp-title" required maxlength="100" placeholder="เช่น ค่าอาหารเย็น, ค่าน้ำมันรถ" class="input-field mt-1" />
         </div>
         <div>
-          <label class="block text-xs font-semibold uppercase text-zinc-600">จำนวนเงินรวม (บาท)</label>
-          <input type="number" id="exp-amount" required step="0.01" min="0.01" placeholder="0.00" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm tabular-nums focus:border-zinc-900 focus:outline-none" />
+          <label for="exp-amount" class="label-xs">จำนวนเงินรวม (บาท)</label>
+          <input type="number" id="exp-amount" required step="0.01" min="0.01" placeholder="0.00" class="input-field mt-1 tabular-nums" />
         </div>
         <div>
-          <label class="block text-xs font-semibold uppercase text-zinc-600">ผู้ที่สำรองจ่ายเงินไปก่อน</label>
-          <select id="exp-paid-by" required class="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none"></select>
+          <label for="exp-paid-by" class="label-xs">ผู้ที่สำรองจ่ายเงินไปก่อน</label>
+          <select id="exp-paid-by" required class="input-field mt-1"></select>
         </div>
         <div>
-          <div class="mb-1.5 flex items-center justify-between">
-            <label class="text-xs font-semibold uppercase text-zinc-600">ผู้ร่วมหารรายการนี้</label>
-            <button type="button" onclick="toggleAllSplitMembers()" class="text-xs font-medium text-zinc-500 hover:text-zinc-900">เลือกทั้งหมด / ล้าง</button>
+          <div class="mb-1-5 flex items-center justify-between">
+            <span class="label-xs">ผู้ร่วมหารรายการนี้</span>
+            <button type="button" id="toggle-all-splits-btn" style="font-size: 0.75rem; font-weight: 500; color: #71717a;">เลือกทั้งหมด / ล้าง</button>
           </div>
-          <div id="exp-split-members" class="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-zinc-200 p-3"></div>
+          <div id="exp-split-members" class="split-scroll space-y-1.5"></div>
         </div>
-        <button type="submit" id="exp-submit-btn" class="w-full rounded-lg bg-zinc-900 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800">
+        <button type="submit" id="exp-submit-btn" class="btn-primary w-full" style="padding-top: 0.625rem; padding-bottom: 0.625rem;">
           บันทึกและคำนวณยอดหาร
         </button>
       </form>
@@ -206,41 +577,41 @@
   </div>
 
   <!-- Modal: ระบบคิวสแกน PromptPay QR ต่อเนื่อง -->
-  <div id="queue-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/60 p-4">
-    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-      <div class="mb-4 flex items-center justify-between border-b border-zinc-100 pb-3">
+  <div id="queue-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="mb-4 flex items-center justify-between pb-3" style="border-bottom: 1px solid #f4f4f5;">
         <div>
-          <div id="queue-step-label" class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">คิวโอนเงิน</div>
-          <h3 class="text-base font-bold text-zinc-900">สแกน PromptPay QR ล็อกยอดเงิน</h3>
+          <div id="queue-step-label" class="eyebrow">คิวโอนเงิน</div>
+          <h3 style="font-size: 1rem; font-weight: 700; color: #18181b;">สแกน PromptPay QR ล็อกยอดเงิน</h3>
         </div>
-        <button type="button" onclick="closeQueueModal()" class="text-sm text-zinc-400 hover:text-zinc-900">ปิด</button>
+        <button type="button" id="close-queue-btn" style="font-size: 0.875rem; color: #a1a1aa;">ปิด</button>
       </div>
 
       <div class="space-y-4">
-        <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-center">
-          <div class="text-xs text-zinc-500">โอนเงินคืนให้</div>
-          <div id="queue-recipient-name" class="mt-0.5 text-lg font-bold text-zinc-900">-</div>
-          <div id="queue-recipient-pp" class="text-xs text-zinc-500 tabular-nums">พร้อมเพย์: -</div>
+        <div class="qr-panel">
+          <div style="font-size: 0.75rem; color: #71717a;">โอนเงินคืนให้</div>
+          <div id="queue-recipient-name" style="margin-top: 0.125rem; font-size: 1.125rem; font-weight: 700; color: #18181b;">-</div>
+          <div id="queue-recipient-pp" class="tabular-nums" style="font-size: 0.75rem; color: #71717a;">พร้อมเพย์: -</div>
 
-          <div class="my-4 flex justify-center">
-            <div id="promptpay-qr-container" class="rounded-xl border border-zinc-200 bg-white p-3 shadow-xs"></div>
+          <div class="flex justify-center">
+            <div id="promptpay-qr-container" class="qr-frame"></div>
           </div>
 
-          <div class="text-xs text-zinc-500">ยอดเงินที่ระบบล็อกไว้ใน QR</div>
-          <div id="queue-amount" class="mt-0.5 text-2xl font-bold text-zinc-900 tabular-nums">0.00 บาท</div>
+          <div style="font-size: 0.75rem; color: #71717a;">ยอดเงินที่ระบบล็อกไว้ใน QR</div>
+          <div id="queue-amount" class="tabular-nums" style="margin-top: 0.125rem; font-size: 1.5rem; font-weight: 700; color: #18181b;">0.00 บาท</div>
 
-          <button type="button" onclick="downloadCurrentQR()" class="mt-3 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100">
+          <button type="button" id="download-qr-btn" class="btn-subtle mt-3">
             บันทึกรูป QR ลงเครื่องเพื่อสแกนในแอปธนาคาร
           </button>
         </div>
 
-        <form onsubmit="handleVerifyAndSubmitSlip(event)" class="space-y-3 border-t border-zinc-100 pt-4">
+        <form id="verify-slip-form" class="space-y-3 pt-4" style="border-top: 1px solid #f4f4f5;">
           <div>
-            <label class="block text-xs font-semibold uppercase text-zinc-700">แนบรูปสลิปการโอนเงิน (ต้องเห็น QR บนสลิปชัดเจน)</label>
-            <input type="file" id="slip-file-input" accept="image/png,image/jpeg,image/webp" required class="mt-1.5 block w-full text-xs text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-zinc-800" />
-            <p class="mt-1 text-[11px] text-zinc-400">ระบบตรวจสอบรหัส QR บนสลิปและป้องกันการใช้สลิปซ้ำแบบ Atomic Transaction</p>
+            <label for="slip-file-input" class="label-xs" style="color: #3f3f46;">แนบรูปสลิปการโอนเงิน (PNG, JPG หรือ WEBP เท่านั้น)</label>
+            <input type="file" id="slip-file-input" accept="image/png,image/jpeg,image/webp" required class="file-input" />
+            <p class="mt-1" style="font-size: 0.6875rem; color: #a1a1aa;">ระบบตรวจสอบลายเซ็นไฟล์ภาพ (Magic Bytes), QR บนสลิป และป้องกันการใช้สลิปซ้ำ</p>
           </div>
-          <button type="submit" id="verify-slip-btn" class="w-full rounded-lg bg-zinc-900 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800">
+          <button type="submit" id="verify-slip-btn" class="btn-primary w-full" style="padding-top: 0.625rem; padding-bottom: 0.625rem;">
             ยืนยันสลิปและไปคิวถัดไป
           </button>
         </form>
@@ -249,942 +620,34 @@
   </div>
 
   <!-- Modal: แก้ไขข้อมูลพร้อมเพย์ -->
-  <div id="profile-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/50 p-4">
-    <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-      <div class="mb-4 flex items-center justify-between border-b border-zinc-100 pb-3">
-        <h3 class="text-base font-bold text-zinc-900">ตั้งค่าโปรไฟล์และพร้อมเพย์</h3>
-        <button type="button" onclick="closeProfileModal()" class="text-sm text-zinc-400 hover:text-zinc-900">ปิด</button>
+  <div id="profile-modal" class="modal-backdrop hidden">
+    <div class="modal-box-sm">
+      <div class="mb-4 flex items-center justify-between pb-3" style="border-bottom: 1px solid #f4f4f5;">
+        <h3 style="font-size: 1rem; font-weight: 700; color: #18181b;">ตั้งค่าโปรไฟล์และพร้อมเพย์</h3>
+        <button type="button" id="close-profile-btn" style="font-size: 0.875rem; color: #a1a1aa;">ปิด</button>
       </div>
-      <form onsubmit="handleUpdateProfile(event)" class="space-y-4">
+      <form id="update-profile-form" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold uppercase text-zinc-600">ชื่อที่แสดง</label>
-          <input type="text" id="profile-name-input" required maxlength="80" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none" />
+          <label for="profile-name-input" class="label-xs">ชื่อที่แสดง</label>
+          <input type="text" id="profile-name-input" required maxlength="80" class="input-field mt-1" />
         </div>
         <div>
-          <label class="block text-xs font-semibold uppercase text-zinc-600">เบอร์พร้อมเพย์ / เลขบัตรประชาชน</label>
-          <input type="text" id="profile-pp-input" required maxlength="13" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm tabular-nums focus:border-zinc-900 focus:outline-none" />
+          <label for="profile-pp-input" class="label-xs">เบอร์พร้อมเพย์ / เลขบัตรประชาชน</label>
+          <input type="text" id="profile-pp-input" required maxlength="13" inputmode="numeric" pattern="[0-9]*" class="input-field mt-1 tabular-nums" />
         </div>
-        <button type="submit" class="w-full rounded-lg bg-zinc-900 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800">บันทึกข้อมูล</button>
+        <button type="submit" class="btn-primary w-full" style="padding-top: 0.625rem; padding-bottom: 0.625rem;">บันทึกข้อมูล</button>
       </form>
     </div>
   </div>
 
   <!-- Modal: แสดงรูปหลักฐานสลิป -->
-  <div id="slip-viewer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4" onclick="this.classList.add('hidden')">
-    <div class="max-w-sm rounded-xl bg-white p-3" onclick="event.stopPropagation()">
-      <img id="slip-viewer-img" src="" alt="หลักฐานสลิป" class="max-h-[75vh] w-auto rounded-lg" />
-      <button type="button" onclick="document.getElementById('slip-viewer-modal').classList.add('hidden')" class="mt-3 w-full rounded-lg bg-zinc-900 py-2 text-xs font-semibold text-white">ปิดหน้าต่าง</button>
+  <div id="slip-viewer-modal" class="modal-backdrop hidden" style="z-index: 50; background-color: rgba(0, 0, 0, 0.75);">
+    <div id="slip-viewer-card" style="max-width: 24rem; border-radius: 0.75rem; background-color: #ffffff; padding: 0.75rem;">
+      <img id="slip-viewer-img" src="" alt="หลักฐานสลิป" style="max-height: 75vh; width: auto; border-radius: 0.5rem; display: block;" />
+      <button type="button" id="close-slip-viewer-btn" class="btn-sm-dark mt-3 w-full" style="padding-top: 0.5rem; padding-bottom: 0.5rem;">ปิดหน้าต่าง</button>
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
-    import {
-      getAuth,
-      createUserWithEmailAndPassword,
-      signInWithEmailAndPassword,
-      signOut,
-      onAuthStateChanged
-    } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
-    import {
-      getFirestore,
-      doc,
-      getDoc,
-      setDoc,
-      updateDoc,
-      collection,
-      query,
-      where,
-      orderBy,
-      onSnapshot,
-      runTransaction,
-      serverTimestamp,
-      arrayUnion
-    } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-
-    // =========================================================================
-    // 1. ตั้งค่าการเชื่อมต่อ FIREBASE (นำค่าจาก Project Settings > General มาวางที่นี่)
-    // =========================================================================
-    const firebaseConfig = {
-    apiKey: "AIzaSyD7hJi0HwoPike8gHGZVoP2AJz4KC9w6-0",
-    authDomain: "expense-ec1d3.firebaseapp.com",
-    projectId: "expense-ec1d3",
-    storageBucket: "expense-ec1d3.firebasestorage.app",
-    messagingSenderId: "125204502622",
-    appId: "1:125204502622:web:487f064c5c29c4b69a3ccf",
-    measurementId: "G-MDF23M0CB7"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-
-    // สถานะแอปพลิเคชันและตัวจัดการ Real-time Listeners
-    let authMode = 'login';
-    let currentUser = null;
-    let currentProfile = null;
-    let activeTripId = null;
-    let activeTripData = null;
-    let tripExpenses = [];
-    let tripSettlements = [];
-    let myTransferQueue = [];
-
-    let unsubTripsList = null;
-    let unsubTripDoc = null;
-    let unsubExpenses = null;
-    let unsubSettlements = null;
-
-    function showToast(message, isError = false) {
-      const toast = document.getElementById('toast');
-      toast.textContent = message;
-      toast.className = `fixed top-4 right-4 z-50 max-w-sm rounded-lg border px-4 py-3 text-sm shadow-lg ${
-        isError ? 'border-red-800 bg-red-950 text-red-100' : 'border-zinc-800 bg-zinc-950 text-white'
-      }`;
-      toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 4000);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function formatSatang(satang) {
-      return (Number(satang || 0) / 100).toFixed(2);
-    }
-
-    // =========================================================================
-    // 2. ระบบยืนยันตัวตน (FIREBASE AUTHENTICATION & USER PROFILE)
-    // =========================================================================
-    window.switchAuthMode = function(mode) {
-      authMode = mode;
-      const regFields = document.getElementById('register-fields');
-      const tabLogin = document.getElementById('tab-login');
-      const tabReg = document.getElementById('tab-register');
-      const btn = document.getElementById('auth-submit-btn');
-
-      if (mode === 'register') {
-        regFields.classList.remove('hidden');
-        document.getElementById('auth-name').required = true;
-        document.getElementById('auth-promptpay').required = true;
-        tabReg.className = 'rounded-md bg-white py-2 text-zinc-900 shadow-xs transition';
-        tabLogin.className = 'rounded-md py-2 text-zinc-500 hover:text-zinc-900 transition';
-        btn.textContent = 'สร้างบัญชีและเข้าใช้งาน';
-      } else {
-        regFields.classList.add('hidden');
-        document.getElementById('auth-name').required = false;
-        document.getElementById('auth-promptpay').required = false;
-        tabLogin.className = 'rounded-md bg-white py-2 text-zinc-900 shadow-xs transition';
-        tabReg.className = 'rounded-md py-2 text-zinc-500 hover:text-zinc-900 transition';
-        btn.textContent = 'เข้าสู่ระบบ';
-      }
-    };
-
-    window.handleAuthSubmit = async function(e) {
-      e.preventDefault();
-      const email = document.getElementById('auth-email').value.trim();
-      const password = document.getElementById('auth-password').value;
-      const btn = document.getElementById('auth-submit-btn');
-      btn.disabled = true;
-
-      try {
-        if (authMode === 'register') {
-          const fullName = document.getElementById('auth-name').value.trim();
-          const promptpayId = document.getElementById('auth-promptpay').value.replace(/\D/g, '');
-          if (promptpayId.length !== 10 && promptpayId.length !== 13) {
-            throw new Error('กรุณากรอกเบอร์พร้อมเพย์ 10 หลัก หรือเลขบัตรประชาชน 13 หลัก');
-          }
-          const cred = await createUserWithEmailAndPassword(auth, email, password);
-          await setDoc(doc(db, 'users', cred.user.uid), {
-            fullName,
-            promptpayId,
-            updatedAt: serverTimestamp()
-          });
-          showToast('สร้างบัญชีสำเร็จ กำลังเข้าสู่ระบบ');
-        } else {
-          await signInWithEmailAndPassword(auth, email, password);
-        }
-      } catch (err) {
-        showToast(err.message || 'เกิดข้อผิดพลาดในการยืนยันตัวตน', true);
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    window.handleLogout = async function() {
-      cleanupTripListeners();
-      if (unsubTripsList) { unsubTripsList(); unsubTripsList = null; }
-      await signOut(auth);
-    };
-
-    async function loadUserProfile(uid) {
-      const snap = await getDoc(doc(db, 'users', uid));
-      if (snap.exists()) {
-        currentProfile = snap.data();
-      } else {
-        currentProfile = { fullName: 'ผู้ใช้งาน', promptpayId: '' };
-      }
-      document.getElementById('header-user-name').textContent = currentProfile.fullName;
-      document.getElementById('header-user-pp').textContent = `PromptPay: ${currentProfile.promptpayId || 'ยังไม่ระบุ'}`;
-    }
-
-    window.openProfileModal = function() {
-      document.getElementById('profile-name-input').value = currentProfile?.fullName || '';
-      document.getElementById('profile-pp-input').value = currentProfile?.promptpayId || '';
-      document.getElementById('profile-modal').classList.replace('hidden', 'flex');
-    };
-
-    window.closeProfileModal = function() {
-      document.getElementById('profile-modal').classList.replace('flex', 'hidden');
-    };
-
-    window.handleUpdateProfile = async function(e) {
-      e.preventDefault();
-      const fullName = document.getElementById('profile-name-input').value.trim();
-      const promptpayId = document.getElementById('profile-pp-input').value.replace(/\D/g, '');
-      if (promptpayId.length !== 10 && promptpayId.length !== 13) {
-        showToast('เบอร์พร้อมเพย์ต้องมี 10 หลัก หรือเลขบัตรประชาชน 13 หลัก', true);
-        return;
-      }
-      try {
-        await setDoc(doc(db, 'users', currentUser.uid), {
-          fullName,
-          promptpayId,
-          updatedAt: serverTimestamp()
-        }, { merge: true });
-
-        await loadUserProfile(currentUser.uid);
-
-        // อัปเดตข้อมูลสมาชิกในกลุ่มที่เปิดอยู่แบบเรียลไทม์
-        if (activeTripId) {
-          await updateDoc(doc(db, 'trips', activeTripId), {
-            [`members.${currentUser.uid}`]: { fullName, promptpayId }
-          });
-        }
-        closeProfileModal();
-        showToast('บันทึกข้อมูลพร้อมเพย์เรียบร้อยแล้ว');
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    };
-
-    onAuthStateChanged(auth, async (user) => {
-      currentUser = user;
-      if (user) {
-        document.getElementById('auth-view').classList.add('hidden');
-        document.getElementById('app-view').classList.remove('hidden');
-        await loadUserProfile(user.uid);
-        subscribeTripsList();
-      } else {
-        cleanupTripListeners();
-        if (unsubTripsList) { unsubTripsList(); unsubTripsList = null; }
-        document.getElementById('auth-view').classList.remove('hidden');
-        document.getElementById('app-view').classList.add('hidden');
-      }
-    });
-
-    // =========================================================================
-    // 3. การจัดการกลุ่ม / ทริป แบบ REALTIME
-    // =========================================================================
-    function subscribeTripsList() {
-      if (unsubTripsList) unsubTripsList();
-      const q = query(
-        collection(db, 'trips'),
-        where('memberIds', 'array-contains', currentUser.uid)
-      );
-
-      unsubTripsList = onSnapshot(q, (snapshot) => {
-        const trips = [];
-        snapshot.forEach(d => trips.push({ id: d.id, ...d.data() }));
-        trips.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-
-        const container = document.getElementById('trips-list');
-        if (trips.length === 0) {
-          container.innerHTML = `<div class="col-span-full rounded-xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-500">ยังไม่มีกลุ่มค่าใช้จ่าย สร้างกลุ่มใหม่หรือกรอกรหัสเชิญด้านบนเพื่อเริ่มต้น</div>`;
-          return;
-        }
-
-        container.innerHTML = trips.map(trip => {
-          const dateLabel = trip.createdAt?.toDate
-            ? trip.createdAt.toDate().toLocaleDateString('th-TH')
-            : 'เพิ่งสร้าง';
-          const count = (trip.memberIds || []).length;
-          return `
-            <div onclick="openTrip('${trip.id}')" class="cursor-pointer rounded-xl border border-zinc-200 bg-white p-5 transition hover:border-zinc-900">
-              <div class="flex items-center justify-between">
-                <span class="rounded bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold tracking-wider text-zinc-700">${escapeHtml(trip.inviteCode)}</span>
-                <span class="text-xs text-zinc-400">${dateLabel}</span>
-              </div>
-              <h4 class="mt-3 text-base font-bold text-zinc-900">${escapeHtml(trip.title)}</h4>
-              <div class="mt-2 text-xs font-medium text-zinc-500">สมาชิก ${count} คน • คลิกเพื่อเปิดดูบิล</div>
-            </div>
-          `;
-        }).join('');
-      }, (err) => {
-        showToast(err.message, true);
-      });
-    }
-
-    function generateInviteCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      const arr = new Uint8Array(6);
-      crypto.getRandomValues(arr);
-      return Array.from(arr, b => chars[b % chars.length]).join('');
-    }
-
-    window.handleCreateTrip = async function(e) {
-      e.preventDefault();
-      const titleInput = document.getElementById('new-trip-title');
-      const title = titleInput.value.trim();
-      const btn = document.getElementById('create-trip-btn');
-      if (!title) return;
-      btn.disabled = true;
-
-      try {
-        const tripRef = doc(collection(db, 'trips'));
-        const code = generateInviteCode();
-        const codeRef = doc(db, 'invite_codes', code);
-
-        await runTransaction(db, async (tx) => {
-          const codeSnap = await tx.get(codeRef);
-          if (codeSnap.exists()) {
-            throw new Error('รหัสเชิญซ้ำ กรุณากดสร้างกลุ่มอีกครั้ง');
-          }
-          tx.set(tripRef, {
-            title,
-            inviteCode: code,
-            createdBy: currentUser.uid,
-            memberIds: [currentUser.uid],
-            members: {
-              [currentUser.uid]: {
-                fullName: currentProfile.fullName,
-                promptpayId: currentProfile.promptpayId
-              }
-            },
-            createdAt: serverTimestamp()
-          });
-          tx.set(codeRef, {
-            tripId: tripRef.id,
-            createdBy: currentUser.uid
-          });
-        });
-
-        titleInput.value = '';
-        showToast('สร้างกลุ่มเรียบร้อยแล้ว');
-        openTrip(tripRef.id);
-      } catch (err) {
-        showToast(err.message, true);
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    window.handleJoinTrip = async function(e) {
-      e.preventDefault();
-      const codeInput = document.getElementById('join-trip-code');
-      const code = codeInput.value.trim().toUpperCase();
-      const btn = document.getElementById('join-trip-btn');
-      if (code.length !== 6) {
-        showToast('กรุณากรอกรหัสเชิญ 6 หลักให้ถูกต้อง', true);
-        return;
-      }
-      btn.disabled = true;
-
-      try {
-        const codeSnap = await getDoc(doc(db, 'invite_codes', code));
-        if (!codeSnap.exists()) {
-          throw new Error('ไม่พบกลุ่มจากรหัสเชิญนี้');
-        }
-        const tripId = codeSnap.data().tripId;
-        const tripRef = doc(db, 'trips', tripId);
-
-        await updateDoc(tripRef, {
-          memberIds: arrayUnion(currentUser.uid),
-          [`members.${currentUser.uid}`]: {
-            fullName: currentProfile.fullName,
-            promptpayId: currentProfile.promptpayId
-          }
-        });
-
-        codeInput.value = '';
-        showToast('เข้าร่วมกลุ่มสำเร็จ');
-        openTrip(tripId);
-      } catch (err) {
-        showToast(err.message || 'ไม่สามารถเข้าร่วมกลุ่มได้', true);
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    function cleanupTripListeners() {
-      if (unsubTripDoc) { unsubTripDoc(); unsubTripDoc = null; }
-      if (unsubExpenses) { unsubExpenses(); unsubExpenses = null; }
-      if (unsubSettlements) { unsubSettlements(); unsubSettlements = null; }
-      activeTripId = null;
-      activeTripData = null;
-      tripExpenses = [];
-      tripSettlements = [];
-    }
-
-    window.openTrip = function(tripId) {
-      cleanupTripListeners();
-      activeTripId = tripId;
-
-      document.getElementById('lobby-section').classList.add('hidden');
-      document.getElementById('trip-section').classList.remove('hidden');
-      document.getElementById('back-to-trips-btn').classList.remove('hidden');
-
-      // 1. Real-time Listener ข้อมูลกลุ่มและสมาชิก
-      unsubTripDoc = onSnapshot(doc(db, 'trips', tripId), async (snap) => {
-        if (!snap.exists()) {
-          showToast('ไม่พบข้อมูลกลุ่มนี้', true);
-          closeTrip();
-          return;
-        }
-        activeTripData = snap.data();
-        document.getElementById('trip-title').textContent = activeTripData.title;
-        document.getElementById('trip-invite-badge').textContent = `CODE: ${activeTripData.inviteCode}`;
-
-        const membersMap = activeTripData.members || {};
-        const names = (activeTripData.memberIds || []).map(uid => membersMap[uid]?.fullName || 'สมาชิก');
-        document.getElementById('trip-members-text').textContent = `สมาชิก (${names.length} คน): ${names.join(', ')}`;
-
-        // ซิงค์ข้อมูลพร้อมเพย์ล่าสุดของตนเองเข้ากับกลุ่มอัตโนมัติหากมีการเปลี่ยนแปลง
-        const myInTrip = membersMap[currentUser.uid];
-        if (currentProfile && (!myInTrip || myInTrip.promptpayId !== currentProfile.promptpayId || myInTrip.fullName !== currentProfile.fullName)) {
-          updateDoc(doc(db, 'trips', tripId), {
-            [`members.${currentUser.uid}`]: {
-              fullName: currentProfile.fullName,
-              promptpayId: currentProfile.promptpayId
-            }
-          }).catch(() => {});
-        }
-
-        recomputeAllViews();
-      }, (err) => {
-        showToast('ไม่มีสิทธิ์เข้าถึงกลุ่มนี้: ' + err.message, true);
-        closeTrip();
-      });
-
-      // 2. Real-time Listener รายการบิลค่าใช้จ่าย
-      const expQuery = query(collection(db, 'trips', tripId, 'expenses'), orderBy('createdAt', 'desc'));
-      unsubExpenses = onSnapshot(expQuery, (snap) => {
-        tripExpenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        recomputeAllViews();
-      });
-
-      // 3. Real-time Listener รายการโอนเคลียร์ยอด
-      const setQuery = query(collection(db, 'trips', tripId, 'settlements'), orderBy('createdAt', 'desc'));
-      unsubSettlements = onSnapshot(setQuery, (snap) => {
-        tripSettlements = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        recomputeAllViews();
-      });
-    };
-
-    window.closeTrip = function() {
-      cleanupTripListeners();
-      document.getElementById('trip-section').classList.add('hidden');
-      document.getElementById('lobby-section').classList.remove('hidden');
-      document.getElementById('back-to-trips-btn').classList.add('hidden');
-    };
-
-    window.copyInviteCode = function() {
-      if (!activeTripData?.inviteCode) return;
-      navigator.clipboard.writeText(activeTripData.inviteCode);
-      showToast(`คัดลอกรหัสเชิญ ${activeTripData.inviteCode} แล้ว`);
-    };
-
-    // =========================================================================
-    // 4. คำนวณตัดยอดสุทธิในหน่วยสตางค์ (INTEGER-SATANG DEBT SIMPLIFICATION)
-    // =========================================================================
-    function getMemberInfo(uid) {
-      return activeTripData?.members?.[uid] || { fullName: 'สมาชิก', promptpayId: '' };
-    }
-
-    function recomputeAllViews() {
-      if (!activeTripData) return;
-      renderExpensesList();
-      renderSettledHistory();
-      calculateAndRenderNetSettlements();
-    }
-
-    function calculateAndRenderNetSettlements() {
-      const memberIds = activeTripData.memberIds || [];
-      const balancesSatang = {};
-      memberIds.forEach(uid => { balancesSatang[uid] = 0; });
-
-      tripExpenses.forEach(exp => {
-        if (balancesSatang[exp.paidBy] !== undefined) {
-          balancesSatang[exp.paidBy] += Number(exp.amountSatang || 0);
-        }
-        (exp.splits || []).forEach(sp => {
-          if (balancesSatang[sp.userId] !== undefined) {
-            balancesSatang[sp.userId] -= Number(sp.amountSatang || 0);
-          }
-        });
-      });
-
-      tripSettlements.forEach(st => {
-        if (balancesSatang[st.fromUser] !== undefined) balancesSatang[st.fromUser] += Number(st.amountSatang || 0);
-        if (balancesSatang[st.toUser] !== undefined) balancesSatang[st.toUser] -= Number(st.amountSatang || 0);
-      });
-
-      const debtors = [];
-      const creditors = [];
-
-      Object.entries(balancesSatang).forEach(([uid, netSatang]) => {
-        if (netSatang < 0) debtors.push({ uid, info: getMemberInfo(uid), amountSatang: Math.abs(netSatang) });
-        if (netSatang > 0) creditors.push({ uid, info: getMemberInfo(uid), amountSatang: netSatang });
-      });
-
-      debtors.sort((a, b) => b.amountSatang - a.amountSatang);
-      creditors.sort((a, b) => b.amountSatang - a.amountSatang);
-
-      const transfers = [];
-      let i = 0, j = 0;
-      while (i < debtors.length && j < creditors.length) {
-        const paySatang = Math.min(debtors[i].amountSatang, creditors[j].amountSatang);
-        transfers.push({
-          fromUid: debtors[i].uid,
-          fromInfo: debtors[i].info,
-          toUid: creditors[j].uid,
-          toInfo: creditors[j].info,
-          amountSatang: paySatang
-        });
-        debtors[i].amountSatang -= paySatang;
-        creditors[j].amountSatang -= paySatang;
-        if (debtors[i].amountSatang === 0) i++;
-        if (creditors[j].amountSatang === 0) j++;
-      }
-
-      myTransferQueue = transfers.filter(t => t.fromUid === currentUser.uid);
-      const queueBtn = document.getElementById('open-queue-btn');
-      if (myTransferQueue.length > 0) {
-        queueBtn.classList.remove('hidden');
-        document.getElementById('queue-count-badge').textContent = myTransferQueue.length;
-      } else {
-        queueBtn.classList.add('hidden');
-      }
-
-      const container = document.getElementById('settlement-summary-list');
-      if (transfers.length === 0) {
-        container.innerHTML = `<div class="py-6 text-center text-sm font-medium text-emerald-700">เคลียร์ยอดครบถ้วนทั้งหมดแล้ว ไม่มียอดค้างโอนในกลุ่ม</div>`;
-        return;
-      }
-
-      container.innerHTML = transfers.map(t => {
-        const isMePayer = t.fromUid === currentUser.uid;
-        return `
-          <div class="flex flex-col justify-between gap-2 py-3.5 sm:flex-row sm:items-center">
-            <div class="text-sm">
-              <span class="font-semibold text-zinc-900">${escapeHtml(t.fromInfo.fullName)}</span>
-              <span class="mx-2 text-zinc-400">ต้องโอนให้</span>
-              <span class="font-semibold text-zinc-900">${escapeHtml(t.toInfo.fullName)}</span>
-            </div>
-            <div class="flex items-center gap-3">
-              <span class="text-base font-bold text-zinc-900 tabular-nums">${formatSatang(t.amountSatang)} บาท</span>
-              ${isMePayer
-                ? `<button type="button" onclick="openQueueModal()" class="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800">สแกน QR โอนเงิน</button>`
-                : `<span class="rounded bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">รอการโอน</span>`
-              }
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderExpensesList() {
-      const container = document.getElementById('expenses-list');
-      if (tripExpenses.length === 0) {
-        container.innerHTML = `<div class="py-6 text-center text-xs text-zinc-400">ยังไม่มีรายการค่าใช้จ่าย</div>`;
-        return;
-      }
-      container.innerHTML = tripExpenses.map(exp => {
-        const splitNames = (exp.splits || []).map(s => getMemberInfo(s.userId).fullName).join(', ');
-        return `
-          <div class="py-3">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-semibold text-zinc-900">${escapeHtml(exp.title)}</span>
-              <span class="text-sm font-bold text-zinc-900 tabular-nums">${formatSatang(exp.amountSatang)} บาท</span>
-            </div>
-            <div class="mt-1 text-xs text-zinc-500">
-              สำรองจ่ายโดย <span class="font-medium text-zinc-700">${escapeHtml(getMemberInfo(exp.paidBy).fullName)}</span> • หาร ${(exp.splits || []).length} คน (${escapeHtml(splitNames)})
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderSettledHistory() {
-      const container = document.getElementById('settled-history-list');
-      if (tripSettlements.length === 0) {
-        container.innerHTML = `<div class="py-6 text-center text-xs text-zinc-400">ยังไม่มีประวัติการโอนคืนในกลุ่มนี้</div>`;
-        return;
-      }
-      container.innerHTML = tripSettlements.map(st => {
-        const timeText = st.createdAt?.toDate
-          ? st.createdAt.toDate().toLocaleString('th-TH')
-          : 'กำลังบันทึกเวลา';
-        return `
-          <div class="flex items-center justify-between py-3">
-            <div>
-              <div class="text-sm text-zinc-900">
-                <span class="font-semibold">${escapeHtml(getMemberInfo(st.fromUser).fullName)}</span>
-                <span class="text-zinc-400"> โอนให้ </span>
-                <span class="font-semibold">${escapeHtml(getMemberInfo(st.toUser).fullName)}</span>
-              </div>
-              <div class="mt-0.5 text-xs font-medium text-emerald-700 tabular-nums">
-                ชำระแล้ว ${formatSatang(st.amountSatang)} บาท • ${timeText}
-              </div>
-            </div>
-            <button type="button" onclick="viewSlipProof('${st.id}')" class="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
-              ดูสลิป
-            </button>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // =========================================================================
-    // 5. บันทึกรายจ่ายใหม่ (EXPENSE CREATION)
-    // =========================================================================
-    window.openExpenseModal = function() {
-      if (!activeTripData) return;
-      const memberIds = activeTripData.memberIds || [];
-
-      const paidBySelect = document.getElementById('exp-paid-by');
-      paidBySelect.innerHTML = memberIds.map(uid =>
-        `<option value="${uid}" ${uid === currentUser.uid ? 'selected' : ''}>${escapeHtml(getMemberInfo(uid).fullName)}</option>`
-      ).join('');
-
-      const splitContainer = document.getElementById('exp-split-members');
-      splitContainer.innerHTML = memberIds.map(uid => `
-        <label class="flex cursor-pointer items-center justify-between rounded px-2 py-1 text-sm hover:bg-zinc-50">
-          <span>${escapeHtml(getMemberInfo(uid).fullName)}</span>
-          <input type="checkbox" name="split-member" value="${uid}" checked class="h-4 w-4 accent-zinc-900" />
-        </label>
-      `).join('');
-
-      document.getElementById('expense-modal').classList.replace('hidden', 'flex');
-    };
-
-    window.closeExpenseModal = function() {
-      document.getElementById('expense-modal').classList.replace('flex', 'hidden');
-    };
-
-    window.toggleAllSplitMembers = function() {
-      const boxes = document.querySelectorAll('input[name="split-member"]');
-      const allChecked = Array.from(boxes).every(b => b.checked);
-      boxes.forEach(b => { b.checked = !allChecked; });
-    };
-
-    window.handleCreateExpense = async function(e) {
-      e.preventDefault();
-      const title = document.getElementById('exp-title').value.trim();
-      const amountFloat = parseFloat(document.getElementById('exp-amount').value);
-      const totalSatang = Math.round(amountFloat * 100);
-      const paidBy = document.getElementById('exp-paid-by').value;
-      const selectedUsers = Array.from(document.querySelectorAll('input[name="split-member"]:checked')).map(b => b.value);
-
-      if (!title || totalSatang <= 0) {
-        showToast('กรุณาระบุชื่อรายการและจำนวนเงินที่ถูกต้อง', true);
-        return;
-      }
-      if (selectedUsers.length === 0) {
-        showToast('กรุณาเลือกผู้ร่วมหารอย่างน้อย 1 คน', true);
-        return;
-      }
-
-      const btn = document.getElementById('exp-submit-btn');
-      btn.disabled = true;
-
-      try {
-        const count = selectedUsers.length;
-        const baseSatang = Math.floor(totalSatang / count);
-        const remainderSatang = totalSatang - (baseSatang * count);
-
-        const splits = selectedUsers.map((uid, index) => ({
-          userId: uid,
-          amountSatang: index === 0 ? baseSatang + remainderSatang : baseSatang
-        }));
-
-        const expRef = doc(collection(db, 'trips', activeTripId, 'expenses'));
-        await setDoc(expRef, {
-          title,
-          amountSatang: totalSatang,
-          paidBy,
-          splits,
-          createdBy: currentUser.uid,
-          createdAt: serverTimestamp()
-        });
-
-        document.getElementById('exp-title').value = '';
-        document.getElementById('exp-amount').value = '';
-        closeExpenseModal();
-        showToast('บันทึกรายจ่ายเรียบร้อยแล้ว');
-      } catch (err) {
-        showToast(err.message, true);
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    // =========================================================================
-    // 6. สร้าง PROMPTPAY QR (EMVCo + CRC16) และระบบคิวสแกนต่อเนื่อง
-    // =========================================================================
-    function crc16CCITT(data) {
-      let crc = 0xFFFF;
-      for (let i = 0; i < data.length; i++) {
-        crc ^= data.charCodeAt(i) << 8;
-        for (let j = 0; j < 8; j++) {
-          if ((crc & 0x8000) !== 0) {
-            crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
-          } else {
-            crc = (crc << 1) & 0xFFFF;
-          }
-        }
-      }
-      return crc.toString(16).toUpperCase().padStart(4, '0');
-    }
-
-    function tlv(tag, value) {
-      const len = value.length.toString().padStart(2, '0');
-      return `${tag}${len}${value}`;
-    }
-
-    function generatePromptPayPayload(rawId, amountSatang) {
-      const cleanId = (rawId || '').replace(/\D/g, '');
-      let targetTag = '';
-      if (cleanId.length === 10 && cleanId.startsWith('0')) {
-        targetTag = tlv('01', '0066' + cleanId.slice(1));
-      } else if (cleanId.length === 13) {
-        targetTag = tlv('02', cleanId);
-      } else {
-        throw new Error('ผู้รับเงินยังไม่ได้ตั้งค่าเบอร์พร้อมเพย์หรือเลขบัตรประชาชนที่ถูกต้อง');
-      }
-
-      const merchantAccountInfo = tlv('00', 'A000000677010111') + targetTag;
-      const amountStr = (amountSatang / 100).toFixed(2);
-
-      const payloadWithoutCrc =
-        tlv('00', '01') +
-        tlv('01', '12') +
-        tlv('29', merchantAccountInfo) +
-        tlv('53', '764') +
-        tlv('54', amountStr) +
-        tlv('58', 'TH') +
-        '6304';
-
-      return payloadWithoutCrc + crc16CCITT(payloadWithoutCrc);
-    }
-
-    window.openQueueModal = function() {
-      if (myTransferQueue.length === 0) {
-        showToast('ไม่มียอดค้างโอนในคิวของคุณแล้ว');
-        return;
-      }
-      renderCurrentQueueStep();
-      document.getElementById('queue-modal').classList.replace('hidden', 'flex');
-    };
-
-    window.closeQueueModal = function() {
-      document.getElementById('queue-modal').classList.replace('flex', 'hidden');
-    };
-
-    function renderCurrentQueueStep() {
-      const item = myTransferQueue[0];
-      if (!item) {
-        closeQueueModal();
-        showToast('โอนเคลียร์ยอดครบทุกคนในคิวเรียบร้อยแล้ว');
-        return;
-      }
-
-      document.getElementById('queue-step-label').textContent =
-        `คิวโอนเงินคงเหลือ ${myTransferQueue.length} รายการ (กำลังดำเนินการรายการที่ 1)`;
-      document.getElementById('queue-recipient-name').textContent = item.toInfo.fullName;
-      document.getElementById('queue-recipient-pp').textContent = `พร้อมเพย์: ${item.toInfo.promptpayId || 'ยังไม่ระบุ'}`;
-      document.getElementById('queue-amount').textContent = `${formatSatang(item.amountSatang)} บาท`;
-      document.getElementById('slip-file-input').value = '';
-
-      const qrContainer = document.getElementById('promptpay-qr-container');
-      qrContainer.innerHTML = '';
-
-      try {
-        const payload = generatePromptPayPayload(item.toInfo.promptpayId, item.amountSatang);
-        new QRCode(qrContainer, {
-          text: payload,
-          width: 210,
-          height: 210,
-          colorDark: '#09090b',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
-        });
-      } catch (err) {
-        qrContainer.innerHTML = `<div class="p-4 text-xs text-red-600">${escapeHtml(err.message)}</div>`;
-      }
-    }
-
-    window.downloadCurrentQR = function() {
-      const item = myTransferQueue[0];
-      const canvas = document.querySelector('#promptpay-qr-container canvas');
-      if (!canvas || !item) return;
-      const link = document.createElement('a');
-      link.download = `PromptPay_${item.toInfo.fullName}_${formatSatang(item.amountSatang)}THB.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    };
-
-    // =========================================================================
-    // 7. ตรวจสอบ QR บนสลิป + บันทึกแบบ ATOMIC TRANSACTION กันสลิปซ้ำ
-    // =========================================================================
-    async function processSlipImage(file) {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        const url = URL.createObjectURL(file);
-        img.onload = () => {
-          // 1. ถอดรหัส QR บนความละเอียดสูงเพื่อความแม่นยำ
-          const scanMax = 1400;
-          let sw = img.width, sh = img.height;
-          if (sw > scanMax || sh > scanMax) {
-            const r = Math.min(scanMax / sw, scanMax / sh);
-            sw = Math.round(sw * r);
-            sh = Math.round(sh * r);
-          }
-          const scanCanvas = document.createElement('canvas');
-          scanCanvas.width = sw;
-          scanCanvas.height = sh;
-          const sCtx = scanCanvas.getContext('2d');
-          sCtx.drawImage(img, 0, 0, sw, sh);
-
-          const imageData = sCtx.getImageData(0, 0, sw, sh);
-          const code = jsQR(imageData.data, imageData.width, imageData.height, {
-            inversionAttempts: 'dontInvert'
-          });
-
-          if (!code || !code.data) {
-            URL.revokeObjectURL(url);
-            reject(new Error('ไม่พบ QR Code บนสลิป กรุณาอัปโหลดรูปสลิปต้นฉบับที่เห็น QR Code ชัดเจน'));
-            return;
-          }
-          if (!code.data.startsWith('00') || code.data.length < 30) {
-            URL.revokeObjectURL(url);
-            reject(new Error('QR Code บนรูปภาพไม่ตรงกับรูปแบบสลิปธนาคาร'));
-            return;
-          }
-
-          // 2. ย่อขนาดภาพหลักฐานสำหรับจัดเก็บอย่างปลอดภัยใน Firestore
-          const proofMax = 560;
-          let pw = img.width, ph = img.height;
-          if (pw > proofMax || ph > proofMax) {
-            const r = Math.min(proofMax / pw, proofMax / ph);
-            pw = Math.round(pw * r);
-            ph = Math.round(ph * r);
-          }
-          const proofCanvas = document.createElement('canvas');
-          proofCanvas.width = pw;
-          proofCanvas.height = ph;
-          proofCanvas.getContext('2d').drawImage(img, 0, 0, pw, ph);
-          const compressedBase64 = proofCanvas.toDataURL('image/jpeg', 0.65);
-
-          URL.revokeObjectURL(url);
-          resolve({ qrRawData: code.data, compressedBase64 });
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
-        };
-        img.src = url;
-      });
-    }
-
-    async function sha256Hex(text) {
-      const msgBuffer = new TextEncoder().encode(text);
-      const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    window.handleVerifyAndSubmitSlip = async function(e) {
-      e.preventDefault();
-      const currentItem = myTransferQueue[0];
-      const file = document.getElementById('slip-file-input').files[0];
-      if (!currentItem || !file) return;
-
-      const btn = document.getElementById('verify-slip-btn');
-      btn.disabled = true;
-      btn.textContent = 'กำลังตรวจสอบสลิป...';
-
-      try {
-        const { qrRawData, compressedBase64 } = await processSlipImage(file);
-        const slipHash = await sha256Hex(qrRawData);
-
-        const usedSlipRef = doc(db, 'used_slips', slipHash);
-        const settlementRef = doc(collection(db, 'trips', activeTripId, 'settlements'));
-        const proofRef = doc(db, 'trips', activeTripId, 'slip_proofs', settlementRef.id);
-
-        // บันทึกธุรกรรมแบบ Atomic Transaction ป้องกันการส่งสลิปซ้ำ 100%
-        await runTransaction(db, async (tx) => {
-          const usedSnap = await tx.get(usedSlipRef);
-          if (usedSnap.exists()) {
-            throw new Error('สลิปนี้ถูกใช้งานในระบบแล้ว ไม่สามารถนำสลิปเดิมมายืนยันซ้ำได้');
-          }
-
-          tx.set(usedSlipRef, {
-            usedBy: currentUser.uid,
-            tripId: activeTripId,
-            settlementId: settlementRef.id,
-            usedAt: serverTimestamp()
-          });
-
-          tx.set(settlementRef, {
-            fromUser: currentUser.uid,
-            toUser: currentItem.toUid,
-            amountSatang: currentItem.amountSatang,
-            slipHash,
-            slipRawData: qrRawData,
-            createdAt: serverTimestamp()
-          });
-
-          tx.set(proofRef, {
-            uploadedBy: currentUser.uid,
-            imageData: compressedBase64,
-            createdAt: serverTimestamp()
-          });
-        });
-
-        showToast(`ยืนยันการโอนให้ ${currentItem.toInfo.fullName} เรียบร้อยแล้ว`);
-
-        // รอให้ Real-time Listener อัปเดตคิวแล้วเลื่อนไปคิวถัดไปอัตโนมัติ
-        setTimeout(() => {
-          if (myTransferQueue.length > 0) {
-            renderCurrentQueueStep();
-          } else {
-            closeQueueModal();
-          }
-        }, 350);
-      } catch (err) {
-        showToast(err.message || 'เกิดข้อผิดพลาดในการตรวจสอบสลิป', true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'ยืนยันสลิปและไปคิวถัดไป';
-      }
-    };
-
-    window.viewSlipProof = async function(settlementId) {
-      try {
-        const snap = await getDoc(doc(db, 'trips', activeTripId, 'slip_proofs', settlementId));
-        if (!snap.exists() || !snap.data().imageData) {
-          showToast('ไม่พบข้อมูลรูปภาพสลิป', true);
-          return;
-        }
-        document.getElementById('slip-viewer-img').src = snap.data().imageData;
-        document.getElementById('slip-viewer-modal').classList.replace('hidden', 'flex');
-      } catch (err) {
-        showToast('ไม่มีสิทธิ์เข้าถึงรูปสลิปนี้', true);
-      }
-    };
-  </script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
